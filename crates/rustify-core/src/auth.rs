@@ -100,8 +100,20 @@ impl fmt::Debug for Dbrts {
     }
 }
 
+/// The official client's saved login is only read after an explicit opt-in:
+/// `RUSTIFY_USE_DESKTOP_SESSION=1`, or a file named through `SPOTIFY_DBRTS`.
+fn desktop_session_allowed(flag: Option<&str>, explicit_path: bool) -> bool {
+    explicit_path || matches!(flag.map(str::trim), Some("1") | Some("true"))
+}
+
 impl Dbrts {
+    /// Loads the official client's session, or fails with `MissingToken` when
+    /// the user has not opted in.
     pub fn load_default() -> Result<Self, SpotifyError> {
+        let flag = env::var("RUSTIFY_USE_DESKTOP_SESSION").ok();
+        if !desktop_session_allowed(flag.as_deref(), env::var_os("SPOTIFY_DBRTS").is_some()) {
+            return Err(SpotifyError::MissingToken);
+        }
         let path = if let Ok(p) = env::var("SPOTIFY_DBRTS") {
             PathBuf::from(p)
         } else {
@@ -323,8 +335,8 @@ impl fmt::Debug for AuthSession {
 
 impl AuthSession {
     /// Builds a session from `SPOTIFY_ACCESS_TOKEN`, `SPOTIFY_TOKEN_FILE`, a
-    /// persisted device-login session, or the local desktop `dbrts` refresh
-    /// token (in that order).
+    /// persisted device-login session, or, only after an explicit opt-in, the
+    /// local desktop `dbrts` refresh token (in that order).
     pub async fn from_default() -> Result<Self, SpotifyError> {
         let dbrts = Dbrts::load_default().ok();
         let stored = load_stored_session();
@@ -791,4 +803,19 @@ fn string_field(fields: &[Field<'_>], num: u32) -> Result<String, SpotifyError> 
     let b = bytes_field(fields, num)?;
     String::from_utf8(b.to_vec())
         .map_err(|_| SpotifyError::Io(std::io::Error::other("protobuf: utf8")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::desktop_session_allowed;
+
+    #[test]
+    fn desktop_session_needs_opt_in() {
+        assert!(!desktop_session_allowed(None, false));
+        assert!(!desktop_session_allowed(Some(""), false));
+        assert!(!desktop_session_allowed(Some("0"), false));
+        assert!(desktop_session_allowed(Some("1"), false));
+        assert!(desktop_session_allowed(Some(" true "), false));
+        assert!(desktop_session_allowed(None, true));
+    }
 }

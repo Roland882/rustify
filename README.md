@@ -39,6 +39,8 @@
   <img src="docs/screenshots/home.png" alt="Rustify home screen" width="100%">
 </p>
 
+> This is [Roland882's fork](https://github.com/Roland882/rustify) of [Davidonchik/rustify](https://github.com/Davidonchik/rustify). It adds gradient color themes and a choice of app icon colors (Settings → Appearance), checks this fork for updates, and does not read the official Spotify client's saved login unless you opt in. The download links below still point to the original project.
+
 Rustify is not affiliated with Spotify AB. Playback, login, catalog, caching, and audio processing are implemented in this project; the app does not require the official Spotify client to be installed.
 
 ## Screenshots
@@ -242,6 +244,8 @@ Spotify Connect is enabled by default. It registers this installation with Spoti
 When Connect is enabled, Rustify also reports completed plays to Spotify (recently played / play history, stream summaries, and listening-activity presence) so Recents, Last.fm and stats match the official client. It sends two playback events plus resume-point and presence updates per play, not the full desktop telemetry stream.
 
 Rustify keeps a local `connect.log` in its data directory for troubleshooting. It records timestamps, connection and playback events, status codes, and retry delays. It resets at 64 KiB and excludes tokens, device IDs, and track details.
+
+Rustify signs in through its own device login. It reads the official Spotify client's saved login (`%LOCALAPPDATA%\Spotify\dbrts`) only if you set `RUSTIFY_USE_DESKTOP_SESSION=1` or point `SPOTIFY_DBRTS` to a file.
 
 Tokens and settings are stored locally:
 

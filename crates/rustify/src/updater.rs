@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const RELEASES_API: &str = "https://api.github.com/repos/Davidonchik/rustify/releases/latest";
+const RELEASES_API: &str = "https://api.github.com/repos/Roland882/rustify/releases/latest";
 const MAX_UPDATE_BYTES: u64 = 400 * 1024 * 1024;
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -101,12 +101,17 @@ fn http_client(seconds: u64) -> Result<reqwest::blocking::Client, String> {
 
 fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
     let client = http_client(18)?;
-    let release: ReleaseJson = client
+    let response = client
         .get(RELEASES_API)
         .header("Accept", "application/vnd.github+json")
         .header("Cache-Control", "no-cache")
         .send()
-        .map_err(|e| format!("update check: {e}"))?
+        .map_err(|e| format!("update check: {e}"))?;
+    // GitHub answers 404 while the repository has no published release.
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    let release: ReleaseJson = response
         .error_for_status()
         .map_err(|e| format!("update check: {e}"))?
         .json()
@@ -1312,7 +1317,7 @@ impl News {
                 for (i, line) in highlights().enumerate() {
                     let y = first + i as f32 * 40.;
                     ui.painter()
-                        .icon(sub(a, 22., y, 24., 32.).center(), 17., Icon::Check, ACCENT);
+                        .icon(sub(a, 22., y, 24., 32.).center(), 17., Icon::Check, accent_color());
                     text(
                         ui,
                         sub(a, 56., y, a.width() - 62., 32.),

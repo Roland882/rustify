@@ -84,7 +84,7 @@
 
           meta = with lib; {
             description = "Independent native Spotify client with a Liquid Glass UI";
-            homepage = "https://github.com/Davidonchik/rustify";
+            homepage = "https://github.com/Roland882/rustify";
             license = licenses.mit;
             platforms = platforms.linux;
             mainProgram = "Rustify";
